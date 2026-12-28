@@ -81,11 +81,13 @@ def inline(text, link_css):
     return LINK.sub(lambda m: f'<a href="{m.group(2)}" style="{link_css}">{m.group(1)}</a>', text)
 
 
-def card_html(image, paragraphs, css, img_width=CARD_IMG_WIDTH, text_width=CARD_TEXT_WIDTH, link_key="link", img_col_width=None):
+def card_html(image, paragraphs, css, img_width=CARD_IMG_WIDTH, text_width=CARD_TEXT_WIDTH, link_key="link", img_col_width=None, tight=False):
     """Two fluid columns: inline-block divs that sit side by side at full width and stack on narrow screens
     (no media query — Stibee strips <style>), plus a conditional two-cell table for Outlook.
     img_col_width lets the image column be wider than the image (dosirak: 312px column, 300px image centred).
-    The two divs touch with no whitespace between them, so no text node can push the second column down."""
+    The two divs touch with no whitespace between them, so no text node can push the second column down.
+    tight (dosirak, Vol.27 mailing): no space under the card, 15px under the last paragraph, and a blank line
+    before a closing 👉 link line that shares its paragraph with text."""
     img_col = img_col_width or img_width
     columns = ""
     if image:
@@ -96,13 +98,17 @@ def card_html(image, paragraphs, css, img_width=CARD_IMG_WIDTH, text_width=CARD_
                     f'<div style="display:inline-block;width:100%;max-width:{img_col}px;vertical-align:top;">'
                     + (f'<a href="{html.escape(href)}">{img}</a>' if href else img) + '</div>'
                     f'<!--[if mso]></td><td width="{text_width}" valign="top"><![endif]-->')
-    text = "".join(f'<p style="{css["p"]}">{"<br>".join(inline(l, css[link_key]) for l in lines)}</p>' for lines in paragraphs)
+    def paragraph(lines, last):
+        parts = [("<br>" if tight and n and l.startswith("👉") else "") + inline(l, css[link_key]) for n, l in enumerate(lines)]
+        return f'<p style="{css["p"]}{"margin:0 0 15px;" if tight and last else ""}">{"<br>".join(parts)}</p>'
+
+    text = "".join(paragraph(lines, n == len(paragraphs) - 1) for n, lines in enumerate(paragraphs))
     # Padding goes on an inner div: on the column itself it would add to the width and wrap the columns.
     columns += (f'<div style="display:inline-block;width:100%;max-width:{text_width}px;vertical-align:top;">'
                 f'<div style="{css["card_text"]}">{text}</div></div>')
     if image:
         columns += '<!--[if mso]></td></tr></table><![endif]-->'
-    return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;margin:0 0 10px;">'
+    return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;margin:0{"" if tight else " 0 10px"};">'
             f'<tr><td style="{css["card"]}">{columns}</td></tr></table>')
 
 
@@ -228,9 +234,10 @@ def blocks(body, style):
     return emit_generic(parse(body), style)
 
 
-# ---- 도시락레터 layout (Vol.20 mailing) -------------------------------------------------------------
+# ---- 도시락레터 layout (Vol.27 mailing, built in Stibee's block editor) ------------------------------
 
-DOSIRAK_KEYS = BLOCK_KEYS + ("blog_link", "gray", "band", "box", "rule", "dotted", "double_dotted", "short_rule", "highlight", "small")
+DOSIRAK_KEYS = BLOCK_KEYS + ("blog_link", "gray", "band", "box", "box_strong", "rule", "dotted", "double_dotted", "short_rule", "highlight", "small")
+LINE = 27  # one text line: 16px × 1.7
 
 
 def norm_title(text):
@@ -244,75 +251,109 @@ def section_keys(sections, profile_sections):
 
 
 def emit_dosirak(sections, style, profile):
+    """Rows measured from the Vol.27 mailing: blocks use the whole 630px, text sits 15px in,
+    and the blank space between blocks is explicit spacer rows (the block editor's 여백 blocks)."""
     design = profile.get("design") or {}
     css = {key: style.css(key) for key in DOSIRAK_KEYS}
-    # Vol.20: the card spans the full 630px body; inside the 3px border two 312px columns hold a 300px image and the text.
     img_w, text_w = int(style.raw.get("card_img_width", 300)), int(style.raw.get("card_text_width", 312))
     col_w = int(style.raw.get("card_col_width", text_w))
     keys = section_keys(sections, profile.get("sections"))
     rows = []
+    blank = f'<div style="height:{LINE}px;font-size:0;line-height:0;">&nbsp;</div>'
 
-    def row(inner, pad="0 15px"):
+    def row(inner, pad="0"):
         rows.append(f'<tr><td style="padding:{pad};">{inner}</td></tr>')
 
-    def area(inner, key):  # gray area / white box
-        return f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="{css[key]}">{inner}</td></tr></table>'
+    def gap(height):
+        rows.append(f'<tr><td style="height:{height}px;font-size:0;line-height:0;">&nbsp;</td></tr>')
+
+    def area(inner, key, pad=None):  # gray area / white box
+        extra = f"padding:{pad};" if pad else ""
+        return f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="{css[key]}{extra}">{inner}</td></tr></table>'
 
     def fixed_image(url, width, extra=""):
         return f'<img src="{html.escape(url)}" alt="" width="{width}" style="display:block;margin:0 auto;max-width:100%;height:auto;border:0;{extra}">' if url else ""
 
-    def rule_with(icon_url, width, tagline_url=None):
-        inner = f'<div style="{css["rule"]}">&nbsp;</div>'
-        if icon_url:
-            inner += f'<div style="padding:12px 0 0;">{fixed_image(icon_url, width)}</div>'
-        if tagline_url:
-            inner += f'<div style="padding:10px 0 0;">{fixed_image(tagline_url, 412)}</div>'
-        row(inner, "18px 15px")
+    def rule():
+        row(f'<div style="{css["rule"]}">&nbsp;</div>', "15px 25px 0")
 
-    # Headings go out as <div>: Stibee's HTML block zeroes h2/h3 margin and padding, so the spacing lives in the div's padding.
+    def dove(after_own):  # opens the outside-news half of the letter, with or without 공공도시 소식 before it
+        if after_own:
+            rule()
+        gap(80)
+        if design.get("dove_url"):
+            row(fixed_image(design["dove_url"], 42), "15px")
+        if design.get("tagline_url"):
+            row(fixed_image(design["tagline_url"], 412), "5px 15px 15px")
+        gap(70)
+
+    # Headings go out as <div>: Stibee zeroes h2/h3 margin and padding, so spacing is blank lines and div padding.
     def h3(text, inner=None):
         return f'<div style="{css["h3"]}">{inner or inline(text, css["link"])}</div>'
 
     def items_html(items, link_key="link"):
-        return "".join(h3(p) if k == "h3" else item_html(k, p, css, img_width=img_w, text_width=text_w, link_key=link_key, img_col_width=col_w)
+        return "".join(h3(p) if k == "h3" else item_html(k, p, css, img_width=img_w, text_width=text_w, link_key=link_key, img_col_width=col_w, tight=True)
                        for k, p in items)
 
     def h2(title, extra=""):
         return f'<div style="{css["h2"]}{extra}">{inline(title, css["link"])}</div>'
 
+    def band(title):
+        row(f'<div style="{css["band"]}">{inline(title, css["link"])}</div>')
+
+    # Sections the profile doesn't know (this issue's 행사 안내 …) that sit between 공공도시 소식 and the outside news
+    # belong to the own-news half: same gray intro + card look, before the dove (Vol.27 영주 포럼 card).
+    first_outside = next((i for i, k in enumerate(keys) if k in ("news", "opinion", "notices")), len(keys))
+    own_zone = [i for i, k in enumerate(keys) if i < first_outside and (k == "own_news" or (k is None and "own_news" in keys[:i]))]
+    doved = False
     for index, (section, key) in enumerate(zip(sections, keys)):
         title, items = section["title"], section["items"]
         next_key = keys[index + 1] if index + 1 < len(keys) else None
+        if index == first_outside and not doved:
+            dove(bool(own_zone))
+            doved = True
+        if index in own_zone and key is None:
+            key = "own_extra"
         if key == "greeting":
             inner = fixed_image(design.get("skyline_url"), 570, "background:#ffffff;")
-            inner += f'<p style="{css["p"]}text-align:center;font-weight:700;">&lt; {html.escape(title)} &gt;</p>'
+            inner += f'<div style="{css["p"]}margin:0;padding:20px 0 {LINE}px;text-align:center;font-weight:700;">&lt; {html.escape(title)} &gt;</div>'
             inner += items_html(items, "blog_link")
-            row(area(inner, "gray"))
-            rule_with(design.get("leaf_url"), 40)
-        elif key == "own_news":
-            buffer = [("h2", None)]  # gray area: title + intro; cards break it; trailing text goes back into gray
+            row(area(inner, "gray", "15px 25px 0"))
+            gap(80)
+            rule()
+            if own_zone and own_zone[0] == index + 1:
+                gap(35)
+                row(fixed_image(design.get("leaf_url"), 40), "15px")
+                gap(65)
+        elif key in ("own_news", "own_extra"):
+            # Vol.27 mailing: the first block is gray with the underlined title, intro and a blank line. A repeated
+            # 공공도시 소식 heading (one per blog post in the draft) is not printed again and its intro sits in a white
+            # bordered box. An extra corner (행사 안내 …) comes 50px lower, title dropped, intro centred on gray.
+            first = index == own_zone[0]
+            buffer = [("h2", None)] if first else []
+            if key == "own_extra" and not first:
+                gap(50)
 
             def flush_gray():
                 if not buffer:
                     return
-                inner = "".join(h2(title, "text-align:center;text-decoration:underline;") if k == "h2" else items_html([(k, p)], "blog_link") for k, p in buffer)
-                row(area(inner, "gray"), "0 15px 8px")
+                inner = "".join(h2(title, f"padding:0 0 {LINE}px;text-align:center;text-decoration:underline;") if k == "h2" else items_html([(k, p)], "blog_link") for k, p in buffer)
+                if not first:  # no blank line under a lone intro
+                    head, sep, tail = inner.rpartition(f"margin:0 0 {LINE}px;")
+                    inner = f"{head}margin:0;{tail}" if sep else inner
+                row(area(inner, "gray" if first or key == "own_extra" else "box", "15px;text-align:center" if key == "own_extra" and not first else "15px"))
                 buffer.clear()
 
             for kind, payload in items:
                 if kind == "card":
                     flush_gray()
-                    row(items_html([(kind, payload)], "blog_link"), "0")  # no side padding: the card uses the whole 630px
+                    row(area(items_html([(kind, payload)], "blog_link"), "box", "0"))  # whole 630px, 3px frame
                 else:
                     buffer.append((kind, payload))
             flush_gray()
-            if next_key == "own_news":
-                row(f'<div style="{css["double_dotted"]}">&nbsp;</div>', "12px 15px")
-            else:
-                rule_with(design.get("dove_url"), 42, design.get("tagline_url"))
         elif key == "news":
-            row(f'<div style="{css["band"]}">{inline(title, css["link"])}</div>', "0 15px 8px")
-            inner, axes = "", 0
+            band(title)
+            inner, axes = blank, 0
             for kind, payload in items:
                 if kind == "h3":
                     if axes:
@@ -320,23 +361,34 @@ def emit_dosirak(sections, style, profile):
                     axes += 1
                 inner += items_html([(kind, payload)])
             row(area(inner, "box"))
+            gap(70)
         elif key == "opinion":
             lead = items[0] if items and items[0][0] == "p" else None
-            inner = h2(title) + (items_html([lead]) if lead else "")
-            row(area(inner, "box"), "0 15px 8px")
+            inner = h2(title) + (f'<div style="{css["p"]}margin:0;">{inline(lead[1], css["link"])}</div>' if lead else "")
+            row(area(inner, "box_strong"))
             rest = items[1:] if lead else items
             if rest:
-                row(area(items_html(rest), "gray"))
-            row(f'<div style="{css["dotted"]}">&nbsp;</div>', "16px 15px")
+                row(area(items_html(rest), "gray", "15px 5px"))
+            gap(80)
         elif key == "notices":
-            row(f'<div style="{css["band"]}">{inline(title, css["link"])}</div>', "0 15px 8px")
+            band(title)
             inner = "".join(
-                h3(p, f'<span style="{css["highlight"]}">{inline(p, css["link"])}</span>') if k == "h3" else items_html([(k, p)])
+                blank + h3(p, f'<span style="{css["highlight"]}">{inline(p, css["link"])}</span>') if k == "h3" else items_html([(k, p)])
                 for k, p in items)
             row(area(inner, "box"))
         else:
-            heading = h2(title) if title else ""
-            row(f'{heading}{items_html(items)}', "16px 15px")
+            # text sits 15px in; a card needs the whole 630px (two 306px columns don't fit in 600)
+            pending = h2(title) if title else ""
+            for kind, payload in items:
+                if kind == "card":
+                    if pending:
+                        row(pending, "16px 15px")
+                        pending = ""
+                    row(area(items_html([(kind, payload)]), "box", "0"))
+                else:
+                    pending += items_html([(kind, payload)])
+            if pending:
+                row(pending, "16px 15px")
     return rows
 
 

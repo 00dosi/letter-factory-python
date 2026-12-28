@@ -1,32 +1,35 @@
-# 도시락레터 전용 — Vol.20 발송본 실측(customers/dosirak/design_spec_vol20.md). 흰 바탕 630px, 회색 #f2f3f5, 테두리 #d6dbe4.
-label: 도시락레터 (Vol.20 발송본 기준)
+# 도시락레터 전용 — Vol.27 발송본(2026-12-21, 스티비 블록 편집기) 실측. 흰 바탕 630px, 회색 #f2f3f5, 진한 테두리 #d6dbe4.
+# 블록은 630px 폭을 다 쓰고 글은 안쪽 여백 15px. 글 16px · 줄간격 1.7 (한 줄 27px). 처음 틀은 Vol.20 실측(design_spec_vol20.md).
+label: 도시락레터 (Vol.27 발송본 기준)
 layout: dosirak
 accent: "#000000"
-font: "AppleSDGothic,'apple sd gothic neo','noto sans korean','noto sans cjk kr','nanum gothic','malgun gothic',dotum,arial,sans-serif"
-# Stibee's drag editor gives an HTML block 600px (630 minus 15px margins): 3px border + 294 + 294 = 600.
-card_img_width: 282     # image inside a 294px column (6px each side)
-card_col_width: 294
-card_text_width: 294
+font: "'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic','Nanum Gothic',Dotum,Meiryo,'MS Gothic',Arial,Helvetica,sans-serif"
+# The card spans the full 630px body: 3px border + 306 + 306 + 3px border (card td 3px padding + 4px between the columns fill the rest), the image is 300px inside its column.
+# 312 + 312 fills 630 exactly and the columns stacked in Stibee's preview, so the columns stay a little under half.
+card_img_width: 300
+card_col_width: 306
+card_text_width: 306
 section: "padding:0 15px;font-family:{font};"
-# Headings are emitted as <div>: Stibee's HTML block resets h2/h3 margin and padding to 0 (2026-09-21 mailing), so spacing is padding on the div.
-h2: "padding:0 0 12px;font-family:{font};font-size:18px;font-weight:700;line-height:1.5;color:#000000;"
-h3: "padding:14px 0 8px;font-family:{font};font-size:18px;font-weight:400;line-height:1.5;color:#000000;"
-p: "margin:0 0 14px;font-family:{font};font-size:14px;line-height:1.85;color:#000000;"
-ul: "margin:0 0 14px;padding-left:20px;"
-li: "margin:0 0 8px;font-family:{font};font-size:16px;line-height:1.7;color:#000000;"
+# Headings are emitted as <div>: Stibee resets h2/h3 margin and padding to 0, so spacing comes from blank lines and padding on divs.
+h2: "padding:0;font-family:{font};font-size:18px;font-weight:700;line-height:1.7;color:#000000;"
+h3: "padding:0;font-family:{font};font-size:18px;font-weight:400;line-height:1.7;color:#000000;"
+p: "margin:0 0 27px;font-family:{font};font-size:16px;line-height:1.7;color:#000000;"
+ul: "margin:0 0 0 30px;padding:0;"
+li: "margin:0;font-family:{font};font-size:16px;line-height:1.7;color:#000000;"
 link: "color:#000000;text-decoration:none;"
 blog_link: "color:#0000ff;font-weight:700;text-decoration:none;"
-callout: "margin:6px 0 14px;padding:12px 16px;background:#f2f3f5;font-family:{font};font-size:14px;line-height:1.8;color:#000000;"
-image: "display:block;width:100%;max-width:600px;height:auto;margin:4px 0 14px;border:0;"
+callout: "margin:0 0 27px;padding:12px 16px;background:#f2f3f5;font-family:{font};font-size:16px;line-height:1.7;color:#000000;"
+image: "display:block;width:100%;max-width:600px;height:auto;margin:0 0 27px;border:0;"
 card: "background:#ffffff;border:3px solid #f2f3f5;padding:0;text-align:center;"
-card_img: "margin:6px auto;"
-card_text: "padding:10px 16px 0;text-align:left;"
-gray: "background:#f2f3f5;padding:18px 20px;font-family:{font};"
-band: "background:#f2f3f5;padding:10px 20px;font-family:{font};font-size:18px;font-weight:700;line-height:1.5;color:#000000;"
-box: "background:#ffffff;border:3px solid #d6dbe4;padding:16px 20px;font-family:{font};"
-rule: "border-top:3px solid #000000;height:0;font-size:0;line-height:0;"
+card_img: "margin:15px auto;"
+card_text: "padding:15px 2px 0;text-align:left;"
+gray: "background:#f2f3f5;padding:15px;font-family:{font};"
+band: "background:#f2f3f5;padding:15px;font-family:{font};font-size:18px;font-weight:700;line-height:1.7;color:#000000;"
+box: "background:#ffffff;border:3px solid #f2f3f5;padding:15px 5px;font-family:{font};"
+box_strong: "background:#ffffff;border:3px solid #d6dbe4;padding:15px;font-family:{font};"
+rule: "border-top:3px solid #000000;height:12px;font-size:0;line-height:0;"
 dotted: "border-top:1px dotted #747579;height:0;font-size:0;line-height:0;"
 double_dotted: "border-top:1px dotted #747579;border-bottom:1px dotted #747579;height:3px;font-size:0;line-height:0;"
-short_rule: "width:145px;margin:14px auto;border-top:1px solid #747579;height:0;font-size:0;line-height:0;"
-highlight: "display:inline-block;background:#f2f3f5;padding:2px 10px;font-weight:700;font-size:16px;"
-small: "font-family:{font};font-size:12px;line-height:1.8;color:#747579;"
+short_rule: "width:145px;margin:20px auto 34px;border-top:1px solid #000000;height:0;font-size:0;line-height:0;"
+highlight: "background:#d6dbe4;font-weight:700;font-size:18px;"
+small: "font-family:{font};font-size:12px;line-height:1.7;color:#747579;"
