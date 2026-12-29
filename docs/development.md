@@ -4,9 +4,9 @@
 
 | 도구 | 버전 | 비고 |
 |---|---|---|
-| Python | **3.12 이상** | `pyproject.toml` 은 `>=3.10` 이라고 적혀 있지만 `lf/stibee.py` 52행이 f-string 안에 역슬래시를 써서 **3.10 · 3.11 에서는 문법 오류**가 난다 → [status.md](status.md) |
+| Python | **3.12 이상** | `pyproject.toml` · `mcp_server.py` 의 `requires-python = ">=3.12"`. `lf/stibee.py` 가 3.12 문법(f-string 안 역슬래시)을 쓴다 |
 | [uv](https://docs.astral.sh/uv/) | 0.12 대에서 확인 | 가상환경 · 의존성 · 테스트 실행 |
-| 의존성 | `requests` · `PyYAML` · `Jinja2` · `Pillow` | `pyproject.toml`. 버전 고정 없음 |
+| 의존성 | `requests` · `PyYAML` · `Jinja2` · `Pillow` | `pyproject.toml`. 개발 · CI 는 `uv.lock` 으로 고정. 사용자 PC 의 `uvx` 설치는 잠금 파일을 쓰지 않는다 |
 | Windows Chrome | — | `lf.preview`(스크린샷)만. WSL 에서 Windows 쪽 chrome.exe 를 부른다 |
 
 ## 2. 설치
@@ -43,13 +43,14 @@ cd letter-factory-python
 
 주의:
 
-- `uv run` 이 체크아웃에 `uv.lock` · `.venv` 를 만든다. `.venv` 는 `.gitignore` 에 있지만 **`uv.lock` 은 커밋하지 않는다**(지운다).
+- `uv.lock` 은 커밋한다(2026-12-29 부터). 의존성을 바꾸면 `uv lock` 을 다시 돌려 같이 올린다. `.venv` 는 `.gitignore` 에 있다.
 - 실제 호 폴더를 덮지 않게, 시험은 데이터 폴더를 임시 폴더에 **복사**해서 `LF_ROOT` 로 돌린다.
 - 테스트 픽스처 `tests/fixtures/regression_*.html` 은 템플릿 4종(warm · modern · public · colorful)의 출력을 바이트 단위로 고정한다. 이 파일이 바뀌면 "다른 템플릿은 그대로" 규칙을 깬 것이다. TS 플랫폼의 골든 테스트도 이 출력을 정답으로 쓴다.
-- lint · 포맷 도구는 설정돼 있지 않다.
+- lint 는 `uv run ruff check .` (오류 규칙 `E9` · `F` 만). 포맷 도구는 쓰지 않는다 — 렌더 출력이 픽스처로 고정돼 있어 코드 모양을 한꺼번에 바꾸지 않는다.
+- 테스트는 `uv sync` 뒤 `uv run pytest -q`. CI(`.github/workflows/ci.yml`)가 PR · `main` push 마다 같은 두 명령을 돌린다.
 
 ## 5. 변경을 내보내는 법
 
-- 지금까지는 `main` 에 직접 push 했고 PR · CI 는 없었다. 2026-10-14 인수인계 문서부터 PR 로 올린다.
+- 2026-10-14 인수인계 문서부터 PR 로 올린다. 2026-12-29 부터 PR 마다 CI(ruff · pytest)가 돈다.
 - 사용자 PC 의 MCP 서버는 `main` zip 을 받아 쓰므로, **push 하면 바로 사용자 쪽 다음 `--refresh` 에 반영된다.** 사용자 PC 갱신 명령은 루트 README 「설치」 4번.
 - 동작을 바꾸면 TS 이식 쪽 골든 기대값도 다시 만들어야 한다(TS 저장소의 `golden:regen` 이 이 체크아웃을 읽는다).

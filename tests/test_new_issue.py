@@ -70,7 +70,7 @@ def test_send_date_mismatch_exits_without_writing(root, capsys):
     path = issue_file(root)
     path.parent.mkdir(parents=True)
     original = "send_date: '2026-09-21'\nlog:\n- 2026-09-15 10:00 김 1단계 시작\n"
-    path.write_text(original, encoding="utf-8")
+    path.write_bytes(original.encode("utf-8"))  # bytes: text mode would write CRLF on Windows
     with pytest.raises(SystemExit) as exc:
         main(["t", SEND])
     assert exc.value.code == "issue.yaml 의 send_date(2026-09-21)와 인자(2026-09-28)가 다릅니다 — 다른 호 폴더인지 확인하세요"

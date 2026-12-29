@@ -308,7 +308,6 @@ def emit_dosirak(sections, style, profile):
     doved = False
     for index, (section, key) in enumerate(zip(sections, keys)):
         title, items = section["title"], section["items"]
-        next_key = keys[index + 1] if index + 1 < len(keys) else None
         if index == first_outside and not doved:
             dove(bool(own_zone))
             doved = True

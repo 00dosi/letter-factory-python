@@ -27,7 +27,7 @@ import requests
 from PIL import Image
 
 from lf.checks import link_status
-from lf.common import ROOT, UA, dump_yaml, issue_dir, load_env, load_yaml
+from lf.common import UA, dump_yaml, issue_dir, load_env, load_yaml
 from lf.render import CARD_IMG_WIDTH, LINK, split_front_matter
 
 API = "https://api.stibee.com/v1"

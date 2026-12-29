@@ -1,0 +1,13 @@
+# 의존성 업데이트 PR. uv.lock 은 CI · 개발용이고, 사용자 PC 의 uvx 설치는 이 잠금 파일을 쓰지 않는다.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

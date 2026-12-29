@@ -126,7 +126,7 @@ def test_stibee_package_has_no_forbidden_tags(letter):
 
 def test_unknown_section_falls_back_to_generic_block():
     html, _ = render_letter(PROFILE, META, "## 기타 코너\n\n문단.\n", "dosirak", issue_no=21)
-    assert "<h2" not in html and ascii("기타 코너") in html and f'<div style="padding:0;font-family:' in html
+    assert "<h2" not in html and ascii("기타 코너") in html and '<div style="padding:0;font-family:' in html
 
 
 @pytest.mark.parametrize("name", ["warm", "modern", "public", "colorful"])
