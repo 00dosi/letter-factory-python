@@ -22,7 +22,7 @@ templates and holidays come with the package. Register in claude_desktop_config.
                        "env": {"PYTHONUTF8": "1"}}
 """
 # /// script
-# requires-python = ">=3.10"
+# requires-python = ">=3.12"
 # dependencies = ["requests", "PyYAML", "Jinja2"]
 # ///
 import argparse
